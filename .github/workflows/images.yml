@@ -1,0 +1,69 @@
+name: images
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix build --no-link --print-build-logs .#checks.x86_64-linux.lint
+
+  image:
+    needs: lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [agent]
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Build
+        run: |
+          nix build --print-build-logs ".#$IMAGE"
+          ./result > "$RUNNER_TEMP/image.tar"
+
+      - name: Test
+        run: |
+          docker load --input "$RUNNER_TEMP/image.tar"
+          docker run --rm --init --volume "$PWD/tests:/tests:ro" \
+            "sandbox-$IMAGE:latest" bash "/tests/$IMAGE.sh"
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Push
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        run: |
+          for tag in "sha-$GITHUB_SHA" latest; do
+            docker tag "sandbox-$IMAGE:latest" "ghcr.io/$GITHUB_REPOSITORY_OWNER/sandbox-$IMAGE:$tag"
+            docker push "ghcr.io/$GITHUB_REPOSITORY_OWNER/sandbox-$IMAGE:$tag"
+          done
