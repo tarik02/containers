@@ -67,7 +67,7 @@ jobs:
       - name: Test
         run: |
           docker run --rm --init --volume "$PWD/tests/$IMAGE:/tests:ro" \
-            "sandbox-$IMAGE:latest" node --test "/tests/*.test.ts"
+            "$IMAGE:latest" node --test "/tests/*.test.ts"
 
       - id: meta
         if: inputs.publish
@@ -75,7 +75,7 @@ jobs:
         env:
           DOCKER_METADATA_PR_HEAD_SHA: true
         with:
-          images: ghcr.io/${{ github.repository_owner }}/sandbox-${{ matrix.image }}
+          images: ghcr.io/${{ github.repository }}/${{ matrix.image }}
           tags: ${{ inputs.tags }}
           flavor: latest=false
 
@@ -92,7 +92,7 @@ jobs:
         with:
           context: .github
           file: .github/publish.Dockerfile
-          build-args: IMAGE=sandbox-${{ matrix.image }}:latest
+          build-args: IMAGE=${{ matrix.image }}:latest
           labels: ${{ steps.meta.outputs.labels }}
           tags: ${{ steps.meta.outputs.tags }}
           provenance: false

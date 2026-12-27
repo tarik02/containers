@@ -21,6 +21,6 @@ jobs:
         run: |
           pattern='^(feat|fix|chore|ci|docs|refactor|revert|test)(\([a-z0-9-]+\))?!?: [^ ].*$'
           if ! [[ $TITLE =~ $pattern ]]; then
-            echo "::error::Expected a title such as 'feat(agent): add ffmpeg'"
+            echo "::error::Expected a title such as 'feat(sandbox-generic): add ffmpeg'"
             exit 1
           fi

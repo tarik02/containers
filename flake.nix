@@ -12,14 +12,14 @@
       mkImage = pkgs.callPackage ./lib/mk-image.nix { };
     in
     {
-      # images/<name>.nix is the image sandbox-<name>.
+      # images/<name>.nix is the image <name>.
       packages.${system} = lib.mapAttrs' (
         file: _:
         let
           name = lib.removeSuffix ".nix" file;
         in
         lib.nameValuePair name (mkImage {
-          name = "sandbox-${name}";
+          inherit name;
           tools = import (./images + "/${file}") { inherit pkgs; };
         })
       ) (builtins.readDir ./images);
@@ -45,7 +45,7 @@
           '';
 
       devShells.${system}.default = pkgs.mkShellNoCC {
-        packages = import ./images/agent.nix { inherit pkgs; };
+        packages = import ./images/sandbox-generic.nix { inherit pkgs; };
       };
 
       formatter.${system} = pkgs.nixfmt;

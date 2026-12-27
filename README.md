@@ -4,7 +4,7 @@ OCI images for agent sandboxes, built with Nix on top of Debian slim.
 
 | Image | What is in it |
 | --- | --- |
-| `ghcr.io/tarik02/sandbox-agent` | Git, search and archive tools, Node 26, Yarn and pnpm by corepack, Python, uv, mise, a C compiler, Forge CLI |
+| `ghcr.io/tarik02/containers/sandbox-generic` | Git, search and archive tools, Node 26, Yarn and pnpm by corepack, Python, uv, mise, a C compiler, Forge CLI |
 
 The user is `agent` (1000), projects go to `/work`. Keep `/home/agent` on a volume to
 keep caches and what mise has installed. A project with a `.nvmrc` or `mise.toml`
@@ -27,15 +27,15 @@ Pin a version or a dated nightly; `latest`, `nightly` and `pr-12` move. All imag
 ## Work on it
 
 ```sh
-nix build .#agent && ./result | docker load
-docker run --rm --init -v "$PWD/tests/agent:/tests:ro" sandbox-agent:latest node --test "/tests/*.test.ts"
+nix build .#sandbox-generic && ./result | docker load
+docker run --rm --init -v "$PWD/tests/sandbox-generic:/tests:ro" sandbox-generic:latest node --test "/tests/*.test.ts"
 
 nix build .#checks.x86_64-linux.lint
 nix fmt **/*.nix
 ```
 
-A tool goes into `images/agent.nix`. A new image is `images/<name>.nix`, with its tests in
+A tool goes into `images/sandbox-generic.nix`. A new image is `images/<name>.nix`, with its tests in
 `tests/<name>/`.
 
 Pull requests are squashed, and their titles become the release notes:
-`feat(agent): add ffmpeg`, with `feat`, `fix`, `chore`, `ci`, `docs`, `refactor`, `revert` or `test`.
+`feat(sandbox-generic): add ffmpeg`, with `feat`, `fix`, `chore`, `ci`, `docs`, `refactor`, `revert` or `test`.

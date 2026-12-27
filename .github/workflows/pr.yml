@@ -41,7 +41,7 @@ jobs:
             echo "Images of $HEAD, until this pull request is closed:"
             echo
             for image in $IMAGES; do
-              echo "- \`ghcr.io/$GITHUB_REPOSITORY_OWNER/sandbox-$image:pr-$NUMBER\`"
+              echo "- \`ghcr.io/$GITHUB_REPOSITORY/$image:pr-$NUMBER\`"
             done
           } | gh pr comment "$NUMBER" --edit-last --create-if-none --body-file -
 
@@ -58,7 +58,7 @@ jobs:
 
       - id: images
         run: |
-          packages=$(basename --suffix=.nix images/*.nix | sed 's/^/sandbox-/' | paste --serial --delimiters=,)
+          packages=$(basename --suffix=.nix images/*.nix | sed "s|^|${GITHUB_REPOSITORY#*/}/|" | paste --serial --delimiters=,)
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
       - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
