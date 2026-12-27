@@ -5,13 +5,11 @@ name: pr
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
-  # For update-debian, whose pull requests start no workflows by themselves.
-  workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: pr-${{ github.event.pull_request.number || github.ref }}
+  group: pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -22,12 +20,12 @@ jobs:
       packages: write
     uses: ./.github/workflows/image.yml
     with:
-      publish: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      publish: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
       tags: type=ref,event=pr
 
   comment:
     needs: image
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -57,10 +55,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
       - id: images
         run: |
           packages=$(basename --suffix=.nix images/*.nix | sed 's/^/sandbox-/' | paste --serial --delimiters=,)
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
       - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
         with:
           packages: ${{ steps.images.outputs.packages }}

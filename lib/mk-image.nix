@@ -1,5 +1,6 @@
 {
   lib,
+  callPackage,
   dockerTools,
   buildEnv,
   linkFarm,
@@ -36,7 +37,7 @@ dockerTools.streamLayeredImage {
 
   # Debian is there for the binaries that npm, mise and uv download: they expect
   # its loader and libraries. Nothing is installed into it.
-  fromImage = dockerTools.pullImage (import ../debian.nix);
+  fromImage = callPackage ./pull-official-image.nix { } (import ../debian.nix);
 
   # Not linked into /, where a bin directory would hide Debian's /bin.
   contents = [

@@ -24,22 +24,6 @@
         })
       ) (builtins.readDir ./images);
 
-      apps.${system}.update-debian = {
-        type = "app";
-        program = lib.getExe (
-          pkgs.writeShellApplication {
-            name = "update-debian";
-            runtimeInputs = [ pkgs.nix-prefetch-docker ];
-            text = ''
-              new=$(nix-prefetch-docker --quiet --os linux --arch amd64 \
-                --image-name debian --image-tag trixie-slim)
-              printf '%s\n' "$new" > debian.nix
-            '';
-          }
-        );
-        meta.description = "Move the Debian base image to its newest digest";
-      };
-
       checks.${system}.lint =
         pkgs.runCommand "lint"
           {

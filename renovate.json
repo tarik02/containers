@@ -18,10 +18,28 @@
     "automerge": true,
     "schedule": ["* 0-5 * * 1"]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Debian base image",
+      "managerFilePatterns": ["/^debian\\.nix$/"],
+      "matchStrings": [
+        "\"(?<depName>[^:@\"]+):(?<currentValue>[^:@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
       "groupName": "github actions"
+    },
+    {
+      "description": "Goes in by itself once the tests of the image have passed. Digests have no release date, so waiting for an age would never end",
+      "matchFileNames": ["debian.nix"],
+      "matchUpdateTypes": ["digest"],
+      "minimumReleaseAge": null,
+      "automerge": true
     }
   ]
 }

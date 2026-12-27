@@ -32,7 +32,6 @@ docker run --rm --init -v "$PWD/tests/agent:/tests:ro" sandbox-agent:latest node
 
 nix build .#checks.x86_64-linux.lint
 nix fmt **/*.nix
-nix run .#update-debian
 ```
 
 A tool goes into `images/agent.nix`. A new image is `images/<name>.nix`, with its tests in
