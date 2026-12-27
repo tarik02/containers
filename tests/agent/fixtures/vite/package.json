@@ -1,0 +1,9 @@
+{
+  "name": "vite-fixture",
+  "private": true,
+  "type": "module",
+  "packageManager": "yarn@4.9.2",
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}

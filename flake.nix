@@ -6,21 +6,27 @@
   outputs =
     { self, nixpkgs }:
     let
+      inherit (nixpkgs) lib;
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       mkImage = pkgs.callPackage ./lib/mk-image.nix { };
     in
     {
-      packages.${system} = {
-        agent = mkImage {
-          name = "sandbox-agent";
-          tools = import ./images/agent.nix { inherit pkgs; };
-        };
-      };
+      # images/<name>.nix is the image sandbox-<name>.
+      packages.${system} = lib.mapAttrs' (
+        file: _:
+        let
+          name = lib.removeSuffix ".nix" file;
+        in
+        lib.nameValuePair name (mkImage {
+          name = "sandbox-${name}";
+          tools = import (./images + "/${file}") { inherit pkgs; };
+        })
+      ) (builtins.readDir ./images);
 
       apps.${system}.update-debian = {
         type = "app";
-        program = pkgs.lib.getExe (
+        program = lib.getExe (
           pkgs.writeShellApplication {
             name = "update-debian";
             runtimeInputs = [ pkgs.nix-prefetch-docker ];
@@ -40,7 +46,7 @@
             nativeBuildInputs = with pkgs; [
               actionlint
               nixfmt
-              shellcheck
+              shellcheck # for actionlint
               statix
               zizmor
             ];
@@ -49,9 +55,8 @@
             cd ${self}
             find . -name '*.nix' -exec nixfmt --check {} +
             statix check .
-            shellcheck tests/*.sh
             actionlint .github/workflows/*.yml
-            zizmor --offline --no-progress .github/workflows
+            zizmor --offline --no-progress --config .github/zizmor.yml .github/workflows
             touch $out
           '';
 

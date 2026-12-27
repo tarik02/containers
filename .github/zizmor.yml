@@ -1,0 +1,4 @@
+rules:
+  # It wants $/ for the reusable workflow, which actionlint does not know yet.
+  self-repository:
+    disable: true

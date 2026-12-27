@@ -1,0 +1,26 @@
+name: pr title
+
+# A pull request is squashed into a commit with its title, and release notes are
+# made of the titles.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|chore|ci|docs|refactor|revert|test)(\([a-z0-9-]+\))?!?: [^ ].*$'
+          if ! [[ $TITLE =~ $pattern ]]; then
+            echo "::error::Expected a title such as 'feat(agent): add ffmpeg'"
+            exit 1
+          fi

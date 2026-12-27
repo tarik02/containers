@@ -96,6 +96,5 @@ dockerTools.streamLayeredImage {
         USER = "agent";
       }
     );
-    Labels."org.opencontainers.image.source" = "https://github.com/tarik02/containers";
   };
 }

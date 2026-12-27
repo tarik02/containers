@@ -1,0 +1,61 @@
+name: release
+
+# Started by hand: publishes master as :<version> and :latest, then tags it and
+# writes a GitHub release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Such as 1.2.3
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a version such as 1.2.3"
+            exit 1
+          fi
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref')
+          if grep --quiet --line-regexp --fixed-strings "refs/tags/v$VERSION" <<< "$tags"; then
+            echo "::error::v$VERSION is released already"
+            exit 1
+          fi
+
+  image:
+    needs: check
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      publish: true
+      tags: |
+        type=raw,priority=900,value=${{ inputs.version }}
+        type=raw,value=latest
+
+  release:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes

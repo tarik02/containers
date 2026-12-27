@@ -1,0 +1,95 @@
+name: image
+
+# Lints, builds and tests every image, and publishes them if asked to.
+on:
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+      tags:
+        description: As docker/metadata-action takes them
+        type: string
+        default: ""
+    outputs:
+      images:
+        description: Their names, as a JSON array
+        value: ${{ jobs.lint.outputs.images }}
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      images: ${{ steps.images.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix build --no-link --print-build-logs .#checks.x86_64-linux.lint
+      - id: images
+        run: |
+          images=$(nix eval --json .#packages.x86_64-linux --apply builtins.attrNames)
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: ${{ matrix.image }}
+    needs: lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.lint.outputs.images) }}
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Build
+        run: |
+          nix build --print-build-logs ".#$IMAGE"
+          ./result | docker load
+
+      - name: Test
+        run: |
+          docker run --rm --init --volume "$PWD/tests/$IMAGE:/tests:ro" \
+            "sandbox-$IMAGE:latest" node --test "/tests/*.test.ts"
+
+      - id: meta
+        if: inputs.publish
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          DOCKER_METADATA_PR_HEAD_SHA: true
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/sandbox-${{ matrix.image }}
+          tags: ${{ inputs.tags }}
+          flavor: latest=false
+
+      - if: inputs.publish
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Without setup-buildx, whose builder would not see the image loaded above.
+      - if: inputs.publish
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .github
+          file: .github/publish.Dockerfile
+          build-args: IMAGE=sandbox-${{ matrix.image }}:latest
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.meta.outputs.tags }}
+          provenance: false
+          push: true

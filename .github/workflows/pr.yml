@@ -1,0 +1,69 @@
+name: pr
+
+# Publishes the images of a pull request as :pr-<number>, and deletes them once it
+# is closed. Forks get no token that can write, so theirs are only tested.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  # For update-debian, whose pull requests start no workflows by themselves.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    if: github.event.action != 'closed'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      publish: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      tags: type=ref,event=pr
+
+  comment:
+    needs: image
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          IMAGES: ${{ join(fromJSON(needs.image.outputs.images), ' ') }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "Images of $HEAD, until this pull request is closed:"
+            echo
+            for image in $IMAGES; do
+              echo "- \`ghcr.io/$GITHUB_REPOSITORY_OWNER/sandbox-$image:pr-$NUMBER\`"
+            done
+          } | gh pr comment "$NUMBER" --edit-last --create-if-none --body-file -
+
+  cleanup:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: images
+        run: |
+          packages=$(basename --suffix=.nix images/*.nix | sed 's/^/sandbox-/' | paste --serial --delimiters=,)
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+      - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          packages: ${{ steps.images.outputs.packages }}
+          delete-tags: pr-${{ github.event.pull_request.number }}
+          # What earlier pushes to pull requests have left.
+          delete-untagged: true

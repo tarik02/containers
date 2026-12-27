@@ -44,4 +44,4 @@ jobs:
             gh pr create --base master --head "$BRANCH" --fill
           fi
           # What GITHUB_TOKEN pushes starts no workflows, except when asked to.
-          gh workflow run images.yml --ref "$BRANCH"
+          gh workflow run pr.yml --ref "$BRANCH"
