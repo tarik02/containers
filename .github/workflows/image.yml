@@ -91,16 +91,27 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      # Without setup-buildx, whose builder would not see the image loaded above.
+      - if: inputs.publish
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Its builder does not see the image loaded above.
+      - name: Hand the image to the builder
+        if: inputs.publish
+        env:
+          LAYOUT: ${{ runner.temp }}/layout
+        run: |
+          mkdir "$LAYOUT"
+          docker save "$IMAGE:latest" | tar --extract --directory "$LAYOUT"
+
       - id: push
         if: inputs.publish
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .github
           file: .github/publish.Dockerfile
-          build-args: IMAGE=${{ matrix.image }}:latest
+          build-contexts: image=oci-layout://${{ runner.temp }}/layout:latest
           labels: ${{ steps.meta.outputs.labels }}
-          outputs: type=image,name=ghcr.io/${{ github.repository }}/${{ matrix.image }},push-by-digest=true,push=true
+          outputs: type=image,name=ghcr.io/${{ github.repository }}/${{ matrix.image }},push-by-digest=true,push=true,compression=gzip,force-compression=true
           provenance: false
 
       - if: inputs.publish
