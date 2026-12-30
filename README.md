@@ -1,6 +1,6 @@
 # containers
 
-OCI images for agent sandboxes, built with Nix on top of Debian slim.
+OCI images for agent sandboxes, built with Nix on top of Debian slim, for amd64 and arm64.
 
 | Image | What is in it |
 | --- | --- |
