@@ -11,6 +11,7 @@
 
 let
   home = "/home/agent";
+  libraries = "usr/lib/${stdenv.hostPlatform.parsed.cpu.name}-linux-gnu";
 
   env = {
     PATH = lib.concatStringsSep ":" [
@@ -71,8 +72,8 @@ dockerTools.streamLayeredImage {
 
     # Node 26 from nodejs.org needs libatomic, which slim lacks, and what our gcc
     # compiles for a downloaded Node needs a newer libstdc++ than Debian's.
-    mkdir -p usr/lib/x86_64-linux-gnu
-    ln -s ${stdenv.cc.cc.lib}/lib/lib{atomic.so.1,stdc++.so.6} usr/lib/x86_64-linux-gnu/
+    mkdir -p ${libraries}
+    ln -s ${stdenv.cc.cc.lib}/lib/lib{atomic.so.1,stdc++.so.6} ${libraries}/
 
     # A login shell resets PATH, and some platforms drop the image's Env.
     cat > etc/profile.d/sandbox.sh <<'EOF'

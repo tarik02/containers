@@ -7,47 +7,59 @@
     { self, nixpkgs }:
     let
       inherit (nixpkgs) lib;
-      system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
-      mkImage = pkgs.callPackage ./lib/mk-image.nix { };
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
       # images/<name>.nix is the image <name>.
-      packages.${system} = lib.mapAttrs' (
-        file: _:
+      packages = forAllSystems (
+        pkgs:
         let
-          name = lib.removeSuffix ".nix" file;
+          mkImage = pkgs.callPackage ./lib/mk-image.nix { };
         in
-        lib.nameValuePair name (mkImage {
-          inherit name;
-          tools = import (./images + "/${file}") { inherit pkgs; };
-        })
-      ) (builtins.readDir ./images);
+        lib.mapAttrs' (
+          file: _:
+          let
+            name = lib.removeSuffix ".nix" file;
+          in
+          lib.nameValuePair name (mkImage {
+            inherit name;
+            tools = import (./images + "/${file}") { inherit pkgs; };
+          })
+        ) (builtins.readDir ./images)
+      );
 
-      checks.${system}.lint =
-        pkgs.runCommand "lint"
-          {
-            nativeBuildInputs = with pkgs; [
-              actionlint
-              nixfmt
-              shellcheck # for actionlint
-              statix
-              zizmor
-            ];
-          }
-          ''
-            cd ${self}
-            find . -name '*.nix' -exec nixfmt --check {} +
-            statix check .
-            actionlint .github/workflows/*.yml
-            zizmor --offline --no-progress --config .github/zizmor.yml .github/workflows
-            touch $out
-          '';
+      checks = forAllSystems (pkgs: {
+        lint =
+          pkgs.runCommand "lint"
+            {
+              nativeBuildInputs = with pkgs; [
+                actionlint
+                nixfmt
+                shellcheck # for actionlint
+                statix
+                zizmor
+              ];
+            }
+            ''
+              cd ${self}
+              find . -name '*.nix' -exec nixfmt --check {} +
+              statix check .
+              actionlint .github/workflows/*.yml
+              zizmor --offline --no-progress --config .github/zizmor.yml .github/workflows
+              touch $out
+            '';
+      });
 
-      devShells.${system}.default = pkgs.mkShellNoCC {
-        packages = import ./images/sandbox-generic.nix { inherit pkgs; };
-      };
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShellNoCC {
+          packages = import ./images/sandbox-generic.nix { inherit pkgs; };
+        };
+      });
 
-      formatter.${system} = pkgs.nixfmt;
+      formatter = forAllSystems (pkgs: pkgs.nixfmt);
     };
 }

@@ -7,6 +7,7 @@
   curl,
   jq,
   runCommand,
+  stdenv,
   writeText,
 }:
 
@@ -42,7 +43,9 @@ let
       '';
 
   index = lib.importJSON (fetch "manifests" digest);
-  isOurs = manifest: manifest.platform.os == "linux" && manifest.platform.architecture == "amd64";
+  isOurs =
+    manifest:
+    manifest.platform.os == "linux" && manifest.platform.architecture == stdenv.hostPlatform.go.GOARCH;
   manifest = lib.importJSON (fetch "manifests" (lib.findFirst isOurs null index.manifests).digest);
 
   layers = map (layer: fetch "blobs" layer.digest) manifest.layers;
