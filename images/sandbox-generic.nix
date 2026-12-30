@@ -10,6 +10,7 @@ with pkgs;
   jq
   less
   lsof
+  openssh
   patch
   procps
   ripgrep

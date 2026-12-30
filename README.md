@@ -4,7 +4,7 @@ OCI images for agent sandboxes, built with Nix on top of Debian slim.
 
 | Image | What is in it |
 | --- | --- |
-| `ghcr.io/tarik02/containers/sandbox-generic` | Git, search and archive tools, Node 26, Yarn and pnpm by corepack, Python, uv, mise, a C compiler, Forge CLI |
+| `ghcr.io/tarik02/containers/sandbox-generic` | Git, SSH, search and archive tools, Node 26, Yarn and pnpm by corepack, Python, uv, mise, a C compiler, Forge CLI |
 
 The user is `agent` (1000), projects go to `/work`. Keep `/home/agent` on a volume to
 keep caches and what mise has installed. A project with a `.nvmrc` or `mise.toml`
