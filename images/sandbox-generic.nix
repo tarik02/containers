@@ -11,6 +11,7 @@ with pkgs;
   less
   lsof
   openssh
+  openssl
   patch
   procps
   ripgrep
