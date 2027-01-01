@@ -13,6 +13,11 @@ let
   home = "/home/agent";
   libraries = "usr/lib/${stdenv.hostPlatform.parsed.cpu.name}-linux-gnu";
 
+  toolsEnv = buildEnv {
+    name = "${name}-tools";
+    paths = tools;
+  };
+
   env = {
     PATH = lib.concatStringsSep ":" [
       # Versions a project asks for come before those of the image.
@@ -43,10 +48,7 @@ dockerTools.streamLayeredImage {
   # Not linked into /, where a bin directory would hide Debian's /bin.
   contents = [
     (linkFarm "root" {
-      "opt/tools" = buildEnv {
-        name = "${name}-tools";
-        paths = tools;
-      };
+      "opt/tools" = toolsEnv;
     })
   ];
 
@@ -69,6 +71,12 @@ dockerTools.streamLayeredImage {
     EOF
 
     ln -s /opt/tools/etc/ssl/certs/ca-bundle.crt etc/ssl/certs/ca-certificates.crt
+
+    # Callers that reset PATH to /usr/bin:/bin still expect git there.
+    if [ -e ${toolsEnv}/bin/git ]; then
+      mkdir -p usr/bin
+      ln -s /opt/tools/bin/git usr/bin/git
+    fi
 
     # Node 26 from nodejs.org needs libatomic, which slim lacks, and what our gcc
     # compiles for a downloaded Node needs a newer libstdc++ than Debian's.
