@@ -2,6 +2,7 @@
 
 with pkgs;
 [
+  ast-grep
   cacert
   curl
   fd

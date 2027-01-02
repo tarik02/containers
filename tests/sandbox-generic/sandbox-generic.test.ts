@@ -43,7 +43,7 @@ test("runs as agent, who can write to /work and home", () => {
 
 test("has its tools", () => {
   const tools =
-    "cc curl fd file forge git jq make mise node npm openssl pnpm python3 rg sqlite3 ssh ssh-agent ssh-keygen uv yarn";
+    "ast-grep cc curl fd file forge git jq make mise node npm openssl pnpm python3 rg sqlite3 ssh ssh-agent ssh-keygen uv yarn";
   new Project().run(`for tool in ${tools}; do command -v $tool || { echo "no $tool"; exit 1; }; done`);
 });
 
