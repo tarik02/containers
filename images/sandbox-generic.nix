@@ -21,6 +21,7 @@ with pkgs;
   which
   xz
   zip
+  zstd
 
   nodejs_26
   python3
